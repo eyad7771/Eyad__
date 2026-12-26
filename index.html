@@ -1,0 +1,2711 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تحليل أداء الخريج</title>
+  <style>
+    /* =========================================================
+       ثيم مزدوج: افتتاحية بيضاء (#ffffff) وتطبيق فحمي (#111114 / #18181c)
+       ========================================================= */
+    :root {
+      --splash-bg: #ffffff;
+      --splash-text: #0f172a;
+      --splash-muted: #475569;
+      --splash-border: #e2e8f0;
+
+      --bg: #111114;
+      --card: #18181c;
+      --card-2: #222228;
+      --border: #2c2c34;
+      --border-soft: #25252c;
+      --text: #f4f4f6;
+      --muted: #9ca3af;
+      --muted-2: #6b7280;
+
+      --blue: #2563eb;
+      --purple: #9333ea;
+      --orange: #ea580c;
+      --yellow: #eab308;
+      --danger-bg: #241316;
+      --danger-bd: #5e222b;
+      --danger-tx: #f87171;
+      --sample-bg: #111d2e;
+      --sample-bd: #1e3f66;
+      --sample-tx: #60a5fa;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Kufi Arabic", "Cairo", Tahoma, sans-serif;
+      background-color: var(--splash-bg);
+      color: var(--splash-text);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body.app-active {
+      background-color: var(--bg);
+      color: var(--text);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================
+       1) الشاشة الافتتاحية البيضاء (#splashView)
+       ========================================================= */
+    #splashView {
+      min-height: 100vh;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 20px 18px 28px;
+      background: var(--splash-bg);
+      color: var(--splash-text);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      z-index: 20;
+    }
+
+    .splash-top {
+      display: flex;
+      justify-content: flex-start;
+    }
+
+    .skip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .splash-head {
+      text-align: center;
+      margin: 18px auto 22px;
+      max-width: 600px;
+    }
+
+    .splash-title {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 5vw, 40px);
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .splash-desc {
+      margin: 0;
+      font-size: clamp(14px, 2.4vw, 16px);
+      line-height: 1.75;
+      color: var(--splash-muted);
+    }
+
+    .splash-card {
+      background: #ffffff;
+      border: 1px solid var(--splash-border);
+      border-radius: 24px;
+      padding: 20px 16px 16px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    }
+
+    .chart-grid-wrap {
+      display: flex;
+      align-items: stretch;
+      gap: 12px;
+      direction: ltr;
+    }
+
+    .y-axis {
+      width: 30px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      color: #64748b;
+      user-select: none;
+    }
+
+    .chart-area {
+      position: relative;
+      flex: 1;
+      height: 240px;
+      min-width: 0;
+    }
+
+    .grid-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: #e5e7eb;
+      pointer-events: none;
+    }
+
+    .bars-row {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: clamp(10px, 3vw, 24px);
+      align-items: end;
+      padding: 0 6px;
+      direction: rtl;
+    }
+
+    .bar-btn {
+      pointer-events: none;
+      cursor: default;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .bar-col {
+      width: 100%;
+      max-width: 86px;
+      border-radius: 16px 16px 6px 6px;
+      transform-origin: bottom center;
+      box-shadow: 0 10px 20px rgba(15, 23, 42, 0.12);
+    }
+
+    .col-0 { height: 73%; background: var(--blue); animation: rise0 0.8s ease-out both, sway0 3.2s ease-in-out 0.8s infinite; }
+    .col-1 { height: 55%; background: var(--purple); animation: rise1 0.85s ease-out 0.08s both, sway1 3.5s ease-in-out 0.9s infinite; }
+    .col-2 { height: 90%; background: var(--orange); animation: rise2 0.9s ease-out 0.16s both, sway2 3.1s ease-in-out 1.0s infinite; }
+    .col-3 { height: 41%; background: var(--yellow); animation: rise3 0.95s ease-out 0.24s both, sway3 3.4s ease-in-out 1.1s infinite; }
+
+    @keyframes rise0 { from { transform: scaleY(0.15); } to { transform: scaleY(1); } }
+    @keyframes rise1 { from { transform: scaleY(0.15); } to { transform: scaleY(1); } }
+    @keyframes rise2 { from { transform: scaleY(0.15); } to { transform: scaleY(1); } }
+    @keyframes rise3 { from { transform: scaleY(0.15); } to { transform: scaleY(1); } }
+
+    @keyframes sway0 { 0%, 100% { transform: scaleY(0.96); } 50% { transform: scaleY(1.03); } }
+    @keyframes sway1 { 0%, 100% { transform: scaleY(1.02); } 50% { transform: scaleY(0.92); } }
+    @keyframes sway2 { 0%, 100% { transform: scaleY(0.97); } 50% { transform: scaleY(1.03); } }
+    @keyframes sway3 { 0%, 100% { transform: scaleY(0.94); } 50% { transform: scaleY(1.01); } }
+
+    .splash-tooltip {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 13px;
+      color: #334155;
+    }
+
+    .splash-tooltip-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .splash-hint {
+      text-align: center;
+      margin: 14px 0 16px;
+      font-size: 14px;
+      color: #64748b;
+    }
+
+    .splash-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    #startBtn {
+      width: 100%;
+      padding: 16px 20px;
+      border-radius: 18px;
+      border: 0;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+    }
+
+    #startBtn:hover {
+      background: #1e293b;
+    }
+
+    /* =========================================================
+       2) التطبيق الرئيسي (#mainView)
+       ========================================================= */
+    #mainView {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 16px 148px;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 900px) {
+      #mainView .container {
+        max-width: 1160px;
+      }
+
+      #termsContainer {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        align-items: start;
+      }
+
+      #termsContainer .card {
+        margin-bottom: 0;
+        height: 100%;
+      }
+    }
+
+    .header-block {
+      margin-bottom: 18px;
+      text-align: right;
+    }
+
+    .app-h1 {
+      margin: 0 0 6px;
+      font-size: clamp(26px, 5vw, 35px);
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .app-sub {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 560px) {
+      .top-actions {
+        gap: 8px;
+      }
+      .pill-action {
+        padding: 11px 8px;
+        font-size: 12.5px;
+      }
+    }
+
+    .pill-action {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 12px 14px;
+      border-radius: 15px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pill-action:hover {
+      background: var(--card-2);
+      border-color: #3f3f4b;
+    }
+
+    .pill-sample {
+      background: var(--sample-bg);
+      border-color: var(--sample-bd);
+      color: var(--sample-tx);
+    }
+
+    .pill-danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-bd);
+      color: var(--danger-tx);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .meta-label {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      min-width: 72px;
+    }
+
+    .input-dark {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      background: #111114;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .input-dark::placeholder {
+      color: var(--muted-2);
+    }
+
+    .input-dark:focus {
+      border-color: var(--blue);
+    }
+
+    /* بطاقة الاسم والتخصص: لون مميز هادئ */
+    .info-card {
+      background: linear-gradient(135deg, #15283c 0%, #1a3a4e 100%);
+      border-color: #2c5570;
+      box-shadow: 0 8px 24px rgba(20, 90, 130, 0.14);
+    }
+
+    .info-card .meta-label {
+      color: #d6ebf7;
+    }
+
+    .info-card .input-dark {
+      background: #0f1d2c;
+      border-color: #2f566f;
+      color: #f1f8fd;
+    }
+
+    .info-card .input-dark::placeholder {
+      color: #6f8ea3;
+    }
+
+    .info-card .input-dark:focus {
+      border-color: #4fb3d9;
+    }
+
+    .term-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .term-count {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #24242b;
+      border: 1px solid #33333d;
+      font-size: 12px;
+      font-weight: 700;
+      color: #d1d5db;
+    }
+
+    .term-heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .course-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 124px;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .course-row {
+        grid-template-columns: minmax(0, 1fr) 112px;
+        gap: 8px;
+      }
+    }
+
+    .course-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .score-btn {
+      width: 100%;
+      padding: 12px 10px;
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      background: #111114;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .score-btn.filled {
+      color: #ffffff;
+      border-color: #3f3f4b;
+      background: #1d1d24;
+    }
+
+    .toast-msg {
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      margin-top: 12px;
+      background: #122820;
+      border: 1px solid #1e6b52;
+      color: #a7f3d0;
+    }
+
+    .toast-msg.error {
+      background: var(--danger-bg);
+      border-color: #ef4444;
+      color: #fecaca;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
+    }
+
+    .validation-banner {
+      margin-bottom: 14px;
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: var(--danger-bg);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .field-error {
+      border-color: #ef4444 !important;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28) !important;
+      background: #221114 !important;
+    }
+
+    .sticky-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 90;
+      isolation: isolate;
+      pointer-events: auto;
+      background: rgba(17, 17, 20, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px 14px;
+    }
+
+    .sticky-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      z-index: 20;
+      pointer-events: auto;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 15px;
+      border: 0;
+      background: var(--blue);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .btn-primary:hover {
+      background: #3b82f6;
+    }
+
+    #adminOpenBtn {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 10px 16px;
+      border-radius: 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #adminOpenBtn:hover {
+      background: var(--card-2);
+      color: #ffffff;
+    }
+
+    /* =========================================================
+       3) النوافذ المنبثقة
+       ========================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.hidden {
+      pointer-events: none;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid #33333d;
+      border-radius: 22px;
+      padding: 20px;
+      color: var(--text);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .modal-x {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 0;
+      background: #2a2a33;
+      color: #f4f4f6;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .letter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .letter-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: #111114;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .letter-btn:hover {
+      border-color: var(--blue);
+      background: #1a202c;
+    }
+
+    .letter-code {
+      direction: ltr;
+      font-weight: 800;
+      color: #60a5fa;
+    }
+
+    .auth-error {
+      margin: 8px 0 12px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-bd);
+      color: #fca5a5;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-toggle {
+      position: absolute;
+      left: 10px;
+      background: #24242c;
+      color: #e5e7eb;
+      border: 1px solid #353542;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* =========================================================
+       4) صفحة نتائج التحليل المستقلة (#resultsView)
+       ========================================================= */
+    #resultsView {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 16px 40px;
+    }
+
+    .results-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .results-title-wrap {
+      text-align: right;
+    }
+
+    .results-title {
+      margin: 0;
+      font-size: clamp(22px, 4.5vw, 28px);
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .results-sub {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .results-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tabs-bar {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 4px;
+    }
+
+    .tabs-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-pill {
+      flex: 0 0 auto;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-pill.active {
+      background: #f4f4f6;
+      color: #111114;
+      border-color: #f4f4f6;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .kpi-num {
+      font-size: 22px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #111114;
+      border: 1px solid #26262e;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .results-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .results-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .results-card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .results-card-note {
+      margin: 6px 0 0;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+
+    .badge-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #24242c;
+      color: #f4f4f6;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .priority-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.18);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .student-data-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 15px 18px;
+      border-radius: 16px;
+      border: 1px solid #33333d;
+      background: var(--card);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .student-data-btn:hover {
+      background: var(--card-2);
+    }
+
+    .trainee-credit-box {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.85;
+      text-align: right;
+      white-space: pre-line;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+    }
+
+    .trainee-credit-box.highlight-reveal {
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28), 0 12px 28px rgba(37, 99, 235, 0.18);
+      transform: translateY(-2px);
+    }
+
+    .print-notice {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #122820;
+      border: 1px solid #1e6b52;
+      color: #a7f3d0;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .adm-term-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .adm-course-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 86px auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .print-only-header {
+      display: none;
+    }
+
+    .platform-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .platform-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #93c5fd;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .platform-chip small {
+      font-weight: 600;
+      color: #94a3b8;
+    }
+
+    .print-all-content {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        margin: 14mm;
+      }
+      #splashView,
+      #mainView,
+      .sticky-bar,
+      .modal-backdrop,
+      .results-actions,
+      .tabs-bar,
+      .student-data-btn,
+      #traineeCreditBlock,
+      #resultsPrintNotice,
+      #toastMsg,
+      #validationBanner {
+        display: none !important;
+      }
+      body,
+      body.app-active,
+      #resultsView {
+        display: block !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #resultsView .container {
+        max-width: 100% !important;
+      }
+      html, body {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      #resultsView {
+        position: static !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+      }
+      .results-topbar,
+      #resultsContent {
+        display: none !important;
+      }
+      .print-all-content {
+        display: block !important;
+      }
+      .print-section {
+        margin-bottom: 18px;
+      }
+      .print-section-title {
+        margin: 0 0 10px;
+        padding-bottom: 6px;
+        font-size: 17px;
+        font-weight: 800;
+        color: #0f172a !important;
+        border-bottom: 2px solid #cbd5e1;
+        break-after: avoid;
+      }
+      .platform-chip {
+        background: #f1f5f9 !important;
+        border-color: #cbd5e1 !important;
+        color: #0f172a !important;
+      }
+      .platform-chip small {
+        color: #475569 !important;
+      }
+      .print-all-content .bar-track {
+        background: #e2e8f0 !important;
+      }
+      .print-all-content .results-card-note,
+      .print-all-content .kpi-card div {
+        color: #334155 !important;
+      }
+      .print-only-header {
+        display: block !important;
+        margin-bottom: 16px;
+        padding: 14px 16px;
+        border: 1.5px solid #0f172a;
+        border-radius: 14px;
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        text-align: right;
+      }
+      .print-only-header h1 {
+        margin: 0 0 6px;
+        font-size: 20px;
+        font-weight: 800;
+        color: #0f172a !important;
+      }
+      .print-only-header p {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        color: #334155 !important;
+      }
+      .results-card,
+      .kpi-card {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border-color: #cbd5e1 !important;
+        break-inside: avoid;
+      }
+      .results-title,
+      .results-card-title {
+        color: #0f172a !important;
+      }
+      #printFallbackModal {
+        display: none !important;
+      }
+    }
+
+    /* نافذة معاينة/طباعة احتياطية عندما تحجب البيئة الطباعة المباشرة */
+    .print-sheet-box {
+      width: 100%;
+      max-width: 780px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 20px;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .print-sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1.5px solid #cbd5e1;
+    }
+
+    .print-sheet-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .print-sheet-btn {
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .print-sheet-btn.secondary {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .print-sheet-body .results-card,
+    .print-sheet-body .kpi-card {
+      background: #f8fafc;
+      color: #0f172a;
+      border-color: #cbd5e1;
+    }
+
+    .print-sheet-body .results-card-title {
+      color: #0f172a;
+    }
+
+
+    /* ===== زر الوضع الأبيض / الأسود ===== */
+    #mainView { position: relative; }
+    #mainView .header-block { padding-top: 48px; }
+    #themeToggle { position:absolute; top:12px; left:12px; z-index:5; min-height:40px; padding:8px 14px; border-radius:999px; border:1px solid var(--border); background:var(--card); color:var(--text); font:inherit; font-size:14px; cursor:pointer; }
+    body.light { --bg:#ffffff; --card:#f8fafc; --card-2:#f1f5f9; --border:#cbd5e1; --border-soft:#e2e8f0; --text:#0f172a; --muted:#475569; --muted-2:#64748b; --danger-bg:#fef2f2; --danger-bd:#fecaca; --danger-tx:#b91c1c; --sample-bg:#eff6ff; --sample-bd:#bfdbfe; --sample-tx:#1d4ed8; }
+    body.light :is(.meta-label,.term-heading,.results-title,.results-card-title,.app-h1,.student-data-btn,.score-btn.filled,#adminOpenBtn:hover) { color:#0f172a; }
+    body.light :is(.input-dark,.score-btn,.letter-btn,.bar-track,.info-card .input-dark) { background:#ffffff; color:#0f172a; border-color:#cbd5e1; }
+    body.light .info-card { background:linear-gradient(135deg,#eaf5fc,#dcebf5); border-color:#a9cbe0; }
+    body.light .info-card .meta-label { color:#15283c; }
+    body.light .info-card .input-dark::placeholder { color:#64748b; }
+    body.light .score-btn.filled { border-color:#64748b; }
+    body.light :is(.term-count,.password-toggle,.badge-pill,.modal-x,.platform-chip,.letter-btn:hover) { background:#f1f5f9; color:#1e293b; border-color:#cbd5e1; }
+    body.light .platform-chip small, body.light #adminOpenBtn { color:#475569; }
+    body.light .modal-box { border-color:#cbd5e1; }
+    body.light .sticky-bar { background:rgba(255,255,255,.96); }
+    body.light .tab-pill.active { background:#0f172a; color:#ffffff; border-color:#0f172a; }
+    body.light :is(.toast-msg,.print-notice) { background:#ecfdf5; color:#065f46; }
+    body.light :is(.toast-msg.error,.validation-banner) { background:#fef2f2; color:#b91c1c; }
+    body.light .field-error { background:#fef2f2 !important; }
+    body.light :is(.priority-pill,.letter-code) { color:#1d4ed8; }
+    body.light .auth-error { color:#b91c1c; }
+    .analyzed-src { display:block; margin-top:4px; font-size:12px; font-weight:400; opacity:.65; }
+  </style>
+</head>
+<body>
+  <!-- =========================================================
+       1) الشاشة الافتتاحية البيضاء (#splashView)
+       ========================================================= -->
+  <section id="splashView" aria-label="الشاشة الافتتاحية">
+    <div>
+      <div class="splash-top">
+        <button id="skipSplashBtn" type="button" class="skip-btn">
+          <span>تخطي</span>
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+
+      <div class="splash-head">
+        <h1 class="splash-title">تحليل أداء الخريج</h1>
+        <p class="splash-desc">
+          أداة تفاعلية تساعدك على إدخال درجاتك عبر أترامك الدراسية، لتمنحك تقريراً بمعدلك، نقاط قوتك، المواد التي تحتاج تطوير، والدورات والشهادات والوظائف المناسبة لتخصصك.
+        </p>
+      </div>
+
+      <div class="splash-card">
+        <div class="chart-grid-wrap">
+          <div class="y-axis" aria-hidden="true">
+            <span>80</span><span>60</span><span>40</span><span>20</span><span>0</span>
+          </div>
+          <div class="chart-area">
+            <div class="grid-line" style="top: 4%;"></div>
+            <div class="grid-line" style="top: 27.5%;"></div>
+            <div class="grid-line" style="top: 51%;"></div>
+            <div class="grid-line" style="top: 74.5%;"></div>
+            <div class="grid-line" style="top: 98%;"></div>
+
+            <div id="splashBars" class="bars-row">
+              <button type="button" class="bar-btn" data-bar="0" aria-label="الترم الأول"><span class="bar-col col-0"></span></button>
+              <button type="button" class="bar-btn" data-bar="1" aria-label="الترم الثاني"><span class="bar-col col-1"></span></button>
+              <button type="button" class="bar-btn" data-bar="2" aria-label="الترم الثالث"><span class="bar-col col-2"></span></button>
+              <button type="button" class="bar-btn" data-bar="3" aria-label="الترم الرابع"><span class="bar-col col-3"></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="splash-actions">
+      <button id="startBtn" type="button">ابدأ التحليل الآن</button>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       2) التطبيق الرئيسي (#mainView)
+       ========================================================= -->
+  <main id="mainView" class="hidden" aria-label="بيانات المتدرب">
+    <button id="themeToggle" type="button">☀️ أبيض</button>
+    <div class="container">
+      <header class="header-block">
+        <h1 id="mainAppTitle" class="app-h1">تحليل أداء الخريج</h1>
+        <p class="app-sub">أدخل بياناتك ودرجاتك في كل ترم ثم اضغط «تحليل الأداء» لعرض التقرير الكامل.</p>
+
+        <div class="top-actions">
+          <button id="reopenSplashBtn" type="button" class="pill-action">إعادة الافتتاحية</button>
+          <button id="fillSampleBtn" type="button" class="pill-action pill-sample">تعبئة مثال تجريبي</button>
+          <button id="clearAllBtn" type="button" class="pill-action pill-danger">مسح جميع البيانات</button>
+        </div>
+      </header>
+
+      <section class="card info-card" aria-label="بيانات الطالب">
+        <div class="meta-row" style="margin-bottom: 12px;">
+          <label for="studentName" class="meta-label">الاسم</label>
+          <input id="studentName" type="text" class="input-dark" placeholder="اكتب اسم الخريج أو المتدرب" />
+        </div>
+        <div class="meta-row">
+          <label for="studentMajor" class="meta-label">التخصص</label>
+          <input id="studentMajor" type="text" class="input-dark" placeholder="مثال: إدارة أنظمة الشبكات" />
+        </div>
+      </section>
+
+      <div id="termsContainer"></div>
+
+      <div id="validationBanner" class="validation-banner hidden" role="alert" aria-live="assertive">
+        <span>املء جميع الفراغات</span>
+        <button id="dismissValidationBtn" type="button" class="modal-x" aria-label="إغلاق التنبيه">×</button>
+      </div>
+
+      <div id="toastMsg" class="toast-msg hidden" role="status"></div>
+    </div>
+
+    <div class="sticky-bar">
+      <div class="sticky-inner">
+        <button id="runAnalysisBtn" type="button" class="btn-primary">تحليل الأداء</button>
+        <button id="adminOpenBtn" type="button">admin</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       3) صفحة نتائج تحليل الأداء المستقلة (#resultsView)
+       ========================================================= -->
+  <section id="resultsView" class="hidden" aria-label="صفحة نتائج تحليل الأداء">
+    <div class="container">
+      <div id="printHeader" class="print-only-header" aria-hidden="true">
+        <h1>تقرير تحليل أداء الخريج</h1>
+        <p id="printTraineeMeta"></p>
+      </div>
+
+      <div class="results-topbar">
+        <div class="results-title-wrap">
+          <h2 class="results-title">تقرير تحليل الأداء</h2>
+          <p id="resultsMeta" class="results-sub"></p>
+        </div>
+        <div class="results-actions">
+          <button id="printPdfBtn" type="button" class="pill-action pill-sample">طباعة / حفظ PDF</button>
+          <button id="backFromResultsTopBtn" type="button" class="pill-action">رجوع</button>
+        </div>
+      </div>
+
+      <div id="resultsTabs" class="tabs-bar" role="tablist" aria-label="أقسام التقرير">
+        <button type="button" class="tab-pill active" data-tab="summary">الملخص والمعدلات</button>
+        <button type="button" class="tab-pill" data-tab="strengths">نقاط القوة</button>
+        <button type="button" class="tab-pill" data-tab="improve">مواد تحتاج تطوير</button>
+        <button type="button" class="tab-pill" data-tab="courses">دورات مقترحة</button>
+        <button type="button" class="tab-pill" data-tab="certs">شهادات احترافية</button>
+        <button type="button" class="tab-pill" data-tab="careers">وظائف مناسبة</button>
+      </div>
+
+      <div id="resultsContent"></div>
+      <div id="printAllContent" class="print-all-content" aria-hidden="true"></div>
+
+      <div id="resultsPrintNotice" class="print-notice hidden" role="status"></div>
+
+      <div id="traineeCreditBlock" class="trainee-credit-box hidden" aria-label="بيانات العمل">مشروع تحليل اداء الخريج:
+عمل المتدرب : اياد خالد سليمان مليباري
+الرقم التدريبي : 445214061</div>
+
+      <button id="backToStudentDataBtn" type="button" class="student-data-btn">بيانات المتدرب</button>
+    </div>
+  </section>
+
+  <!-- نافذة اختيار الدرجة -->
+  <div id="gradeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gradeModalTitle">
+    <div class="modal-box">
+      <div class="modal-top">
+        <div>
+          <h3 id="gradeModalTitle" style="margin:0; font-size:16px; font-weight:800;">اختيار الدرجة</h3>
+          <div id="gradeModalSub" style="font-size:12px; color:#9ca3af; margin-top:2px;"></div>
+        </div>
+        <button id="closeGradeModal" type="button" class="modal-x" aria-label="إغلاق">×</button>
+      </div>
+
+      <div id="gradePresets" class="letter-grid">
+        <button type="button" class="letter-btn" data-score="97"><span>ممتاز مرتفع</span><span class="letter-code">A+</span></button>
+        <button type="button" class="letter-btn" data-score="92"><span>ممتاز</span><span class="letter-code">A</span></button>
+        <button type="button" class="letter-btn" data-score="87"><span>جيد جداً مرتفع</span><span class="letter-code">B+</span></button>
+        <button type="button" class="letter-btn" data-score="82"><span>جيد جداً</span><span class="letter-code">B</span></button>
+        <button type="button" class="letter-btn" data-score="77"><span>جيد مرتفع</span><span class="letter-code">C+</span></button>
+        <button type="button" class="letter-btn" data-score="72"><span>جيد</span><span class="letter-code">C</span></button>
+        <button type="button" class="letter-btn" data-score="67"><span>مقبول مرتفع</span><span class="letter-code">D+</span></button>
+        <button type="button" class="letter-btn" data-score="62"><span>مقبول</span><span class="letter-code">D</span></button>
+        <button type="button" class="letter-btn" data-score="50"><span>راسب</span><span class="letter-code">F</span></button>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700; margin-bottom:6px;">
+          <label for="gradeNumInput">أو أدخل الدرجة (0 - 100)</label>
+          <span id="gradeSliderLabel" style="color:#60a5fa;">85 / 100</span>
+        </div>
+        <input id="gradeNumInput" type="number" min="0" max="100" step="0.5" class="input-dark" placeholder="مثال: 92" />
+        <input id="gradeSlider" type="range" min="0" max="100" step="1" value="85" style="width:100%; margin-top:10px; accent-color:#2563eb;" />
+      </div>
+
+      <div style="display:flex; gap:8px;">
+        <button id="applyGradeBtn" type="button" class="btn-primary" style="flex:1;">اعتماد الدرجة</button>
+        <button id="clearGradeBtn" type="button" class="pill-action pill-danger" style="flex:0 0 auto;">مسح</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تسجيل دخول الإدارة (admin) -->
+  <div id="adminLoginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3 id="adminLoginTitle" style="margin:0; font-size:16px; font-weight:800;">تسجيل دخول الإدارة</h3>
+        <button id="closeAdminLoginModal" type="button" class="modal-x" aria-label="إغلاق">×</button>
+      </div>
+
+      <form id="adminLoginForm" autocomplete="off">
+        <div style="margin-bottom:12px;">
+          <label for="adminUserInput" style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">اسم المستخدم</label>
+          <input id="adminUserInput" type="text" class="input-dark" placeholder="أدخل اسم المستخدم" required />
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <label for="adminPassInput" style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">كلمة المرور</label>
+          <div class="password-wrap">
+            <input id="adminPassInput" type="password" class="input-dark" placeholder="أدخل كلمة المرور" required />
+            <button id="togglePassBtn" type="button" class="password-toggle">إظهار</button>
+          </div>
+        </div>
+
+        <div id="adminLoginError" class="auth-error hidden" role="alert"></div>
+
+        <button type="submit" class="btn-primary">دخول إلى لوحة الإدارة</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة لوحة الإدارة والتحكم الكامل -->
+  <div id="adminPanelModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="adminPanelTitle">
+    <div class="modal-box" style="max-width: 680px;">
+      <div class="modal-top">
+        <h3 id="adminPanelTitle" style="margin:0; font-size:17px; font-weight:800;">لوحة الإدارة</h3>
+        <button id="closeAdminPanelModal" type="button" class="modal-x" aria-label="إغلاق">×</button>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+        <button id="adminAddTermBtn" type="button" class="pill-action pill-sample">+ إضافة ترم</button>
+        <button id="adminFillSampleBtn" type="button" class="pill-action">تعبئة مثال (25/25)</button>
+        <button id="adminSaveBtn" type="button" class="pill-action pill-sample">أحفظ</button>
+        <button id="adminResetStorageBtn" type="button" class="pill-action pill-danger">إعادة ضبط التخزين</button>
+      </div>
+
+      <div class="card" style="padding:14px; margin-bottom:14px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px;">
+          <div>
+            <label for="adminTitleInput" style="display:block; font-size:12px; color:#9ca3af; margin-bottom:4px;">عنوان التطبيق</label>
+            <input id="adminTitleInput" type="text" class="input-dark" />
+          </div>
+          <div>
+            <label for="adminNameInput" style="display:block; font-size:12px; color:#9ca3af; margin-bottom:4px;">الاسم</label>
+            <input id="adminNameInput" type="text" class="input-dark" />
+          </div>
+          <div>
+            <label for="adminMajorInput" style="display:block; font-size:12px; color:#9ca3af; margin-bottom:4px;">التخصص</label>
+            <input id="adminMajorInput" type="text" class="input-dark" />
+          </div>
+        </div>
+      </div>
+
+      <div id="adminTermsEditor"></div>
+    </div>
+  </div>
+
+  <!-- نافذة الطباعة الاحتياطية لنتائج التحليل فقط -->
+  <div id="printFallbackModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="printFallbackTitle">
+    <div class="print-sheet-box">
+      <div class="print-sheet-head">
+        <div>
+          <h3 id="printFallbackTitle" style="margin:0; font-size:18px; font-weight:800; color:#0f172a;">تقرير تحليل أداء الخريج</h3>
+          <p id="printFallbackMeta" style="margin:4px 0 0; font-size:13.5px; font-weight:700; color:#334155;"></p>
+        </div>
+        <div class="print-sheet-actions">
+          <button id="printFallbackNowBtn" type="button" class="print-sheet-btn">طباعة الآن</button>
+          <button id="closePrintFallbackBtn" type="button" class="print-sheet-btn secondary">إغلاق</button>
+        </div>
+      </div>
+      <div id="printFallbackBody" class="print-sheet-body"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      window.addEventListener('error', function () {});
+      window.addEventListener('unhandledrejection', function () {});
+
+      var STORAGE_KEY = 'graduate_analyzer_stable_v2';
+      var ADMIN_USER = 'eyad_1';
+      var ADMIN_PASS = '12345';
+
+      var TERM_COLORS = ['#2563eb', '#9333ea', '#ea580c', '#eab308', '#10b981', '#ec4899'];
+      var TERM_COUNTS = [6, 6, 6, 7];
+
+      var SPLASH_INFO = [
+        { title: 'الترم الأول (6 مواد)', avg: '91.5%', desc: 'أساسيات الشبكات وتجميع وصيانة الحاسب.' },
+        { title: 'الترم الثاني (6 مواد)', avg: '83.0%', desc: 'أنظمة التشغيل والتوجيه وقواعد البيانات.' },
+        { title: 'الترم الثالث (6 مواد)', avg: '92.3%', desc: 'إدارة الخوادم وأمن الشبكات والحوسبة السحابية.' },
+        { title: 'الترم الرابع (7 مواد)', avg: '93.0%', desc: 'مشروع التخرج والمحاكاة الافتراضية والأتمتة.' }
+      ];
+
+      function makeEmptyTerms() {
+        var names = ['الأول', 'الثاني', 'الثالث', 'الرابع'];
+        return TERM_COUNTS.map(function (count, i) {
+          return {
+            id: 'term-' + (i + 1),
+            title: 'الترم ' + names[i],
+            color: TERM_COLORS[i],
+            courses: Array.from({ length: count }, function () { return { name: '', score: '' }; })
+          };
+        });
+      }
+
+      function makeSampleTerms() {
+        var names = ['الأول', 'الثاني', 'الثالث', 'الرابع'];
+        var sample = [
+          [
+            { name: 'مقدمة في تقنية المعلومات', score: 90 },
+            { name: 'مبادئ الشبكات', score: 94 },
+            { name: 'تجميع وصيانة الحاسب', score: 97 },
+            { name: 'لغة إنجليزية 1', score: 85 },
+            { name: 'أساسيات الرياضيات التطبيقية', score: 88 },
+            { name: 'مهارات الاتصال التقني', score: 91 }
+          ],
+          [
+            { name: 'أنظمة التشغيل', score: 92 },
+            { name: 'التوجيه والتحويل', score: 88 },
+            { name: 'أساسيات البرمجة', score: 76 },
+            { name: 'قواعد البيانات', score: 72 },
+            { name: 'بروتوكولات الشبكات', score: 84 },
+            { name: 'لغة إنجليزية 2', score: 86 }
+          ],
+          [
+            { name: 'إدارة ويندوز سيرفر', score: 96 },
+            { name: 'إدارة أنظمة لينكس', score: 93 },
+            { name: 'أمن الشبكات والمعلومات', score: 92 },
+            { name: 'الحوسبة السحابية', score: 89 },
+            { name: 'الشبكات اللاسلكية', score: 90 },
+            { name: 'مراقبة أداء الأنظمة', score: 87 }
+          ],
+          [
+            { name: 'المحاكاة الافتراضية', score: 93 },
+            { name: 'استكشاف أخطاء الشبكات', score: 92 },
+            { name: 'إدارة المشاريع التقنية', score: 89 },
+            { name: 'مشروع التخرج', score: 98 },
+            { name: 'أمن التطبيقات والخدمات', score: 91 },
+            { name: 'النسخ الاحتياطي والتعافي', score: 90 },
+            { name: 'أتمتة البنية التحتية', score: 94 }
+          ]
+        ];
+        return TERM_COUNTS.map(function (count, i) {
+          var list = (sample[i] || []).slice(0, count);
+          while (list.length < count) list.push({ name: '', score: '' });
+          return {
+            id: 'term-' + (i + 1),
+            title: 'الترم ' + names[i],
+            color: TERM_COLORS[i],
+            courses: list.map(function (c) { return { name: c.name, score: c.score }; })
+          };
+        });
+      }
+
+      function defaultState() {
+        return {
+          title: 'تحليل أداء الخريج',
+          studentName: '',
+          studentMajor: '',
+          terms: makeEmptyTerms()
+        };
+      }
+
+      function cloneState(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          var parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.terms) || !parsed.terms.length) return defaultState();
+          return {
+            title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title : 'تحليل أداء الخريج',
+            studentName: typeof parsed.studentName === 'string' ? parsed.studentName : '',
+            studentMajor: typeof parsed.studentMajor === 'string' ? parsed.studentMajor : '',
+            terms: parsed.terms.map(function (t, i) {
+              return {
+                id: t.id || ('term-' + (i + 1)),
+                title: t.title || ('الترم ' + (i + 1)),
+                color: t.color || TERM_COLORS[i % TERM_COLORS.length],
+                courses: Array.isArray(t.courses)
+                  ? t.courses.map(function (c) {
+                      return {
+                        name: c && typeof c.name === 'string' ? c.name : '',
+                        score: c && (typeof c.score === 'number' || typeof c.score === 'string') ? c.score : ''
+                      };
+                    })
+                  : []
+              };
+            })
+          };
+        } catch (e) {
+          return defaultState();
+        }
+      }
+
+      function saveState(nextState) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+        } catch (e) {}
+      }
+
+      var state = loadState();
+      var draftAdminState = null;
+      var activeGradeTarget = null;
+      var activeResultTab = 'summary';
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function scoreToLetter(score) {
+        var n = Number(score);
+        if (isNaN(n)) return '';
+        if (n >= 95) return 'A+';
+        if (n >= 90) return 'A';
+        if (n >= 85) return 'B+';
+        if (n >= 80) return 'B';
+        if (n >= 75) return 'C+';
+        if (n >= 70) return 'C';
+        if (n >= 65) return 'D+';
+        if (n >= 60) return 'D';
+        return 'F';
+      }
+
+      function scoreToGpa4(score) {
+        var n = Number(score);
+        if (n >= 95) return 4.0;
+        if (n >= 90) return 3.75;
+        if (n >= 85) return 3.5;
+        if (n >= 80) return 3.0;
+        if (n >= 75) return 2.5;
+        if (n >= 70) return 2.0;
+        if (n >= 65) return 1.5;
+        if (n >= 60) return 1.0;
+        return 0.0;
+      }
+
+      function scoreToGpa5(score) {
+        var n = Number(score);
+        if (n >= 95) return 5.0;
+        if (n >= 90) return 4.75;
+        if (n >= 85) return 4.5;
+        if (n >= 80) return 4.0;
+        if (n >= 75) return 3.5;
+        if (n >= 70) return 3.0;
+        if (n >= 65) return 2.5;
+        if (n >= 60) return 2.0;
+        return 1.0;
+      }
+
+      function showToast(msg, isError) {
+        var el = document.getElementById('toastMsg');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.toggle('error', Boolean(isError));
+        el.classList.remove('hidden');
+      }
+
+      function hideToast() {
+        var el = document.getElementById('toastMsg');
+        if (el) el.classList.add('hidden');
+      }
+
+      function showPrintNotice(msg) {
+        var el = document.getElementById('resultsPrintNotice');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
+      function hidePrintNotice() {
+        var el = document.getElementById('resultsPrintNotice');
+        if (el) el.classList.add('hidden');
+      }
+
+      function clearValidationHighlights() {
+        var banner = document.getElementById('validationBanner');
+        if (banner) banner.classList.add('hidden');
+        document.querySelectorAll('#termsContainer .field-error').forEach(function (node) {
+          node.classList.remove('field-error');
+        });
+      }
+
+      function closeAllModals() {
+        ['gradeModal', 'adminLoginModal', 'adminPanelModal', 'printFallbackModal'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) {
+            el.classList.add('hidden');
+            el.style.display = 'none';
+            el.style.pointerEvents = 'none';
+          }
+        });
+      }
+
+      function openModal(id) {
+        closeAllModals();
+        var el = document.getElementById(id);
+        if (el) {
+          el.classList.remove('hidden');
+          el.style.display = 'flex';
+          el.style.pointerEvents = 'auto';
+        }
+      }
+
+      function resetTraineeCreditBlock() {
+        var creditBox = document.getElementById('traineeCreditBlock');
+        if (creditBox) {
+          creditBox.classList.add('hidden');
+          creditBox.classList.remove('highlight-reveal');
+        }
+      }
+
+      function setView(viewName) {
+        closeAllModals();
+        var splash = document.getElementById('splashView');
+        var main = document.getElementById('mainView');
+        var results = document.getElementById('resultsView');
+
+        if (splash) {
+          var isSplash = viewName === 'splash';
+          splash.classList.toggle('hidden', !isSplash);
+          splash.style.display = isSplash ? 'flex' : 'none';
+          splash.style.pointerEvents = isSplash ? 'auto' : 'none';
+        }
+        if (main) {
+          var isMain = viewName === 'main';
+          main.classList.toggle('hidden', !isMain);
+          main.style.display = isMain ? 'block' : 'none';
+          main.style.pointerEvents = isMain ? 'auto' : 'none';
+        }
+        if (results) {
+          var isResults = viewName === 'results';
+          results.classList.toggle('hidden', !isResults);
+          results.style.display = isResults ? 'block' : 'none';
+          results.style.pointerEvents = isResults ? 'auto' : 'none';
+        }
+
+        document.body.classList.toggle('app-active', viewName !== 'splash');
+
+        if (viewName === 'main') renderMainApp();
+        if (viewName === 'results') {
+          resetTraineeCreditBlock();
+          hidePrintNotice();
+          renderResults();
+        }
+        try { window.scrollTo(0, 0); } catch (e) {}
+      }
+
+      function syncInputsFromDOM() {
+        var nameInput = document.getElementById('studentName');
+        var majorInput = document.getElementById('studentMajor');
+        if (nameInput) state.studentName = nameInput.value;
+        if (majorInput) state.studentMajor = majorInput.value;
+
+        document.querySelectorAll('#termsContainer .course-name-input').forEach(function (input) {
+          var t = Number(input.getAttribute('data-t'));
+          var c = Number(input.getAttribute('data-c'));
+          if (state.terms[t] && state.terms[t].courses[c]) {
+            state.terms[t].courses[c].name = input.value;
+          }
+        });
+      }
+
+      function renderMainApp() {
+        var titleEl = document.getElementById('mainAppTitle');
+        if (titleEl) titleEl.textContent = state.title || 'تحليل أداء الخريج';
+        document.title = state.title || 'تحليل أداء الخريج';
+
+        var nameInput = document.getElementById('studentName');
+        var majorInput = document.getElementById('studentMajor');
+        if (nameInput && document.activeElement !== nameInput) nameInput.value = state.studentName || '';
+        if (majorInput && document.activeElement !== majorInput) majorInput.value = state.studentMajor || '';
+
+        var container = document.getElementById('termsContainer');
+        if (!container) return;
+
+        container.innerHTML = state.terms.map(function (term, tIdx) {
+          var color = term.color || TERM_COLORS[tIdx % TERM_COLORS.length];
+          var rowsHtml = term.courses.map(function (course, cIdx) {
+            var hasScore = course.score !== '' && course.score !== null && course.score !== undefined && !isNaN(Number(course.score));
+            var num = hasScore ? Number(course.score) : null;
+            var letter = hasScore ? scoreToLetter(num) : '';
+            var labelText = hasScore ? (letter + ' (' + num + ')') : 'الدرجة';
+
+            return (
+              '<div class="course-row">' +
+                '<input type="text" class="input-dark course-name-input" data-t="' + tIdx + '" data-c="' + cIdx + '" placeholder="اسم المادة ' + (cIdx + 1) + '" value="' + escapeHtml(course.name) + '" />' +
+                '<button type="button" class="score-btn ' + (hasScore ? 'filled' : '') + '" data-t="' + tIdx + '" data-c="' + cIdx + '">' + escapeHtml(labelText) + '</button>' +
+              '</div>'
+            );
+          }).join('');
+
+          return (
+            '<section class="card" aria-label="' + escapeHtml(term.title) + '">' +
+              '<div class="term-top">' +
+                '<h2 class="term-heading"><span class="dot" style="background:' + color + ';"></span>' + escapeHtml(term.title) + '</h2>' +
+                '<span class="term-count">' + term.courses.length + ' مواد</span>' +
+              '</div>' +
+              rowsHtml +
+            '</section>'
+          );
+        }).join('');
+
+        container.querySelectorAll('.course-name-input').forEach(function (input) {
+          input.addEventListener('input', function () {
+            var t = Number(input.getAttribute('data-t'));
+            var c = Number(input.getAttribute('data-c'));
+            if (state.terms[t] && state.terms[t].courses[c]) {
+              state.terms[t].courses[c].name = input.value;
+            }
+            input.classList.remove('field-error');
+            saveState(state);
+          });
+        });
+
+        container.querySelectorAll('.score-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var t = Number(btn.getAttribute('data-t'));
+            var c = Number(btn.getAttribute('data-c'));
+            openGradeModal(t, c);
+          });
+        });
+      }
+
+      function openGradeModal(tIdx, cIdx) {
+        var term = state.terms[tIdx];
+        if (!term || !term.courses[cIdx]) return;
+        activeGradeTarget = { tIdx: tIdx, cIdx: cIdx };
+        var course = term.courses[cIdx];
+
+        var titleEl = document.getElementById('gradeModalTitle');
+        var subEl = document.getElementById('gradeModalSub');
+        var numInput = document.getElementById('gradeNumInput');
+        var slider = document.getElementById('gradeSlider');
+        var sliderLabel = document.getElementById('gradeSliderLabel');
+
+        if (titleEl) titleEl.textContent = course.name && course.name.trim() ? course.name.trim() : ('المادة ' + (cIdx + 1));
+        if (subEl) subEl.textContent = term.title;
+
+        var hasScore = course.score !== '' && course.score !== null && course.score !== undefined && !isNaN(Number(course.score));
+        var val = hasScore ? Number(course.score) : 85;
+        if (numInput) numInput.value = hasScore ? String(val) : '';
+        if (slider) slider.value = String(Math.round(val));
+        if (sliderLabel) sliderLabel.textContent = Math.round(val) + ' / 100';
+
+        openModal('gradeModal');
+      }
+
+      function validateAllCourses() {
+        syncInputsFromDOM();
+        clearValidationHighlights();
+
+        var firstInvalidEl = null;
+        var invalidCount = 0;
+
+        state.terms.forEach(function (term, tIdx) {
+          term.courses.forEach(function (course, cIdx) {
+            var nameOk = typeof course.name === 'string' && course.name.trim() !== '';
+            var rawScore = course.score;
+            var numScore = Number(rawScore);
+            var scoreOk =
+              rawScore !== '' &&
+              rawScore !== null &&
+              rawScore !== undefined &&
+              !isNaN(numScore) &&
+              isFinite(numScore) &&
+              numScore >= 0 &&
+              numScore <= 100;
+
+            if (!nameOk) {
+              invalidCount += 1;
+              var nameInput = document.querySelector('#termsContainer .course-name-input[data-t="' + tIdx + '"][data-c="' + cIdx + '"]');
+              if (nameInput) {
+                nameInput.classList.add('field-error');
+                if (!firstInvalidEl) firstInvalidEl = nameInput;
+              }
+            }
+
+            if (!scoreOk) {
+              invalidCount += 1;
+              var scoreBtn = document.querySelector('#termsContainer .score-btn[data-t="' + tIdx + '"][data-c="' + cIdx + '"]');
+              if (scoreBtn) {
+                scoreBtn.classList.add('field-error');
+                if (!firstInvalidEl) firstInvalidEl = scoreBtn;
+              }
+            }
+          });
+        });
+
+        if (invalidCount > 0) {
+          var banner = document.getElementById('validationBanner');
+          if (banner) banner.classList.remove('hidden');
+          showToast('املء جميع الفراغات', true);
+          if (firstInvalidEl && typeof firstInvalidEl.scrollIntoView === 'function') {
+            firstInvalidEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+          return false;
+        }
+
+        return true;
+      }
+
+      /* دمج مستويات المادة الواحدة (مثل إنجليزي 1 و2 و3) وتحليلها بمتوسطها */
+      function groupSubjects(courses) {
+        var groups = {};
+        var order = [];
+        courses.forEach(function (c) {
+          var base = c.name.replace(/[\s\-_(]*([0-9٠-٩]+|\s(IV|III|II|I))\s*\)?$/i, '').trim() || c.name;
+          var key = base.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
+          if (!groups[key]) {
+            groups[key] = { base: base, items: [] };
+            order.push(key);
+          }
+          groups[key].items.push(c);
+        });
+        return order.map(function (key) {
+          var g = groups[key];
+          if (g.items.length === 1) return g.items[0];
+          var avg = g.items.reduce(function (sum, c) { return sum + c.score; }, 0) / g.items.length;
+          var terms = g.items.map(function (c) { return c.termTitle; }).filter(function (t, i, all) { return all.indexOf(t) === i; });
+          return { name: g.base, sources: g.items.map(function (c) { return c.name; }), scores: g.items.map(function (c) { return c.score; }), score: avg, letter: scoreToLetter(avg), termTitle: 'متوسط ' + g.items.length + ' مستويات: ' + terms.join('، ') };
+        });
+      }
+
+      function analyzedLine(item) {
+        var names = item.sources || [item.name];
+        return '<small class="analyzed-src">' + (names.length > 1 ? 'المواد المحللة: ' : 'المادة المحللة: ') + names.map(escapeHtml).join('، ') + '</small>';
+      }
+
+      /* تقييم مستوى الخريج في المادة ككل */
+      function levelNote(item) {
+        var n = item.score;
+        var level = n >= 90 ? 'ممتاز' : n >= 80 ? 'جيد جداً' : n >= 70 ? 'جيد' : n >= 60 ? 'مقبول' : 'ضعيف';
+        var text = 'مستواك العام في المادة: ' + level + '.';
+        var list = item.scores;
+        if (list && list.length > 1) {
+          var diff = list[list.length - 1] - list[0];
+          var trend = diff >= 5 ? 'تحسّن' : diff <= -5 ? 'تراجع' : 'متقارب';
+          text += ' الأداء بين أول وآخر مستوى: ' + trend + '، وأعلى درجة ' + Math.max.apply(null, list) + ' وأقل درجة ' + Math.min.apply(null, list) + '.';
+        }
+        return text;
+      }
+
+      function computeAnalysis() {
+        var allCourses = [];
+        var termStats = state.terms.map(function (term, i) {
+          var validScores = [];
+          term.courses.forEach(function (c, cIdx) {
+            var n = Number(c.score);
+            var has = c.score !== '' && c.score !== null && c.score !== undefined && !isNaN(n);
+            if (has) {
+              validScores.push(n);
+              allCourses.push({
+                name: (c.name && c.name.trim()) || ('مادة ' + (cIdx + 1)),
+                score: n,
+                letter: scoreToLetter(n),
+                termTitle: term.title
+              });
+            }
+          });
+          var avg = validScores.length
+            ? validScores.reduce(function (a, b) { return a + b; }, 0) / validScores.length
+            : 0;
+          return {
+            title: term.title,
+            color: term.color || TERM_COLORS[i % TERM_COLORS.length],
+            count: term.courses.length,
+            avg: avg
+          };
+        });
+
+        var overallAvg = allCourses.length
+          ? allCourses.reduce(function (a, b) { return a + b.score; }, 0) / allCourses.length
+          : 0;
+        var gpa4 = allCourses.length
+          ? allCourses.reduce(function (a, b) { return a + scoreToGpa4(b.score); }, 0) / allCourses.length
+          : 0;
+        var gpa5 = allCourses.length
+          ? allCourses.reduce(function (a, b) { return a + scoreToGpa5(b.score); }, 0) / allCourses.length
+          : 0;
+
+        var subjects = groupSubjects(allCourses);
+        var strengths = subjects.slice().sort(function (a, b) { return b.score - a.score; }).slice(0, 6);
+        var needsImprove = subjects
+          .filter(function (c) { return c.score < 85; })
+          .sort(function (a, b) { return a.score - b.score; });
+
+        return {
+          termStats: termStats,
+          overallAvg: overallAvg,
+          gpa4: gpa4,
+          gpa5: gpa5,
+          strengths: strengths,
+          needsImprove: needsImprove
+        };
+      }
+
+      function syncPrintHeader() {
+        var nameInput = document.getElementById('studentName');
+        var majorInput = document.getElementById('studentMajor');
+        var rawName = nameInput ? nameInput.value : state.studentName;
+        var rawMajor = majorInput ? majorInput.value : state.studentMajor;
+        var namePart = (rawName && rawName.trim()) || (state.studentName && state.studentName.trim()) || 'غير محدد';
+        var majorPart = (rawMajor && rawMajor.trim()) || (state.studentMajor && state.studentMajor.trim()) || 'غير محدد';
+
+        var printMeta = document.getElementById('printTraineeMeta');
+        if (printMeta) {
+          printMeta.textContent = 'اسم المتدرب: ' + namePart + '  |  التخصص: ' + majorPart;
+        }
+        return { name: namePart, major: majorPart };
+      }
+
+      function buildPrintableResultsHtml() {
+        var analysis = computeAnalysis();
+        var termsHtml = analysis.termStats.map(function (t) {
+          return (
+            '<div style="margin-bottom:12px;">' +
+              '<div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700; color:#0f172a;">' +
+                '<span>' + escapeHtml(t.title) + ' (' + t.count + ' مواد)</span>' +
+                '<span>' + t.avg.toFixed(1) + '%</span>' +
+              '</div>' +
+              '<div class="bar-track"><div class="bar-fill" style="width:' + Math.max(0, Math.min(100, t.avg)) + '%; background:' + t.color + ';"></div></div>' +
+            '</div>'
+          );
+        }).join('');
+
+        var strengthsHtml = analysis.strengths.map(function (item) {
+          return (
+            '<div class="results-card" style="margin-bottom:8px;">' +
+              '<div class="results-card-head">' +
+                '<h4 class="results-card-title">' + escapeHtml(item.name) + analyzedLine(item) + '</h4>' +
+                '<span class="badge-pill">' + item.letter + ' (' + item.score.toFixed(1) + '%)</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        var improveHtml = analysis.needsImprove.length
+          ? analysis.needsImprove.map(function (item) {
+              return (
+                '<div class="results-card" style="margin-bottom:8px;">' +
+                  '<div class="results-card-head">' +
+                    '<h4 class="results-card-title">' + escapeHtml(item.name) + analyzedLine(item) + '</h4>' +
+                    '<span class="badge-pill">' + item.letter + ' (' + item.score.toFixed(1) + '%)</span>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('')
+          : '<p class="results-card-note">جميع المواد أعلى من 85%، أداء ممتاز.</p>';
+
+        return (
+          '<div class="kpi-row">' +
+            '<div class="kpi-card"><div class="kpi-num" style="color:#2563eb;">' + analysis.overallAvg.toFixed(1) + '%</div><div style="font-size:12px; color:#475569;">المعدل العام</div></div>' +
+            '<div class="kpi-card"><div class="kpi-num" style="color:#9333ea;">' + analysis.gpa5.toFixed(2) + ' / 5</div><div style="font-size:12px; color:#475569;">المعدل التراكمي من 5</div></div>' +
+            '<div class="kpi-card"><div class="kpi-num" style="color:#ea580c;">' + analysis.gpa4.toFixed(2) + ' / 4</div><div style="font-size:12px; color:#475569;">المعدل التراكمي من 4</div></div>' +
+          '</div>' +
+          '<div class="results-card"><h4 class="results-card-title" style="margin-bottom:10px;">معدلات الأترام</h4>' + termsHtml + '</div>' +
+          '<div class="results-card"><h4 class="results-card-title" style="margin-bottom:10px;">أبرز نقاط القوة</h4>' + strengthsHtml + '</div>' +
+          '<div class="results-card"><h4 class="results-card-title" style="margin-bottom:10px;">مواد تحتاج تطوير</h4>' + improveHtml + '</div>'
+        );
+      }
+
+      function buildAllTabsPrintHtml() {
+        var order = [
+          ['summary', 'الملخص والمعدلات'],
+          ['strengths', 'نقاط القوة'],
+          ['improve', 'مواد تحتاج تطوير'],
+          ['courses', 'دورات مقترحة'],
+          ['certs', 'شهادات احترافية'],
+          ['careers', 'وظائف مناسبة']
+        ];
+        var content = document.getElementById('resultsContent');
+        var saved = activeResultTab;
+        var out = '';
+        order.forEach(function (item) {
+          activeResultTab = item[0];
+          renderResults();
+          out += '<section class="print-section"><h2 class="print-section-title">' + item[1] + '</h2>' + content.innerHTML + '</section>';
+        });
+        activeResultTab = saved;
+        renderResults();
+        return out;
+      }
+
+      function preparePrintContent() {
+        var box = document.getElementById('printAllContent');
+        if (box) box.innerHTML = buildAllTabsPrintHtml();
+      }
+
+      function openPrintFallbackModal(meta) {
+        var metaEl = document.getElementById('printFallbackMeta');
+        var bodyEl = document.getElementById('printFallbackBody');
+        if (metaEl) {
+          metaEl.textContent = 'اسم المتدرب: ' + meta.name + '  |  التخصص: ' + meta.major;
+        }
+        if (bodyEl) {
+          bodyEl.innerHTML = buildAllTabsPrintHtml();
+        }
+        openModal('printFallbackModal');
+      }
+
+      function triggerPrintWorkflow() {
+        var results = document.getElementById('resultsView');
+        if (results) {
+          results.classList.remove('hidden');
+          results.style.display = 'block';
+          results.style.pointerEvents = 'auto';
+        }
+        renderResults();
+        preparePrintContent();
+        var meta = syncPrintHeader();
+        hidePrintNotice();
+
+        var printTriggered = false;
+        var onAfterPrint = function () {
+          printTriggered = true;
+          window.removeEventListener('afterprint', onAfterPrint);
+        };
+        window.addEventListener('afterprint', onAfterPrint);
+
+        var printSucceeded = false;
+        try {
+          if (typeof window.print === 'function') {
+            window.print();
+            printSucceeded = true;
+          }
+        } catch (err) {
+          printSucceeded = false;
+        }
+
+        window.setTimeout(function () {
+          window.removeEventListener('afterprint', onAfterPrint);
+          if (!printSucceeded || !printTriggered) {
+            showPrintNotice('تم فتح نافذة الطباعة الجاهزة لنتائج التحليل فقط.');
+            openPrintFallbackModal(meta);
+          }
+        }, 450);
+      }
+
+      var GLOBAL_PLATFORMS = [
+        { name: 'Coursera', url: function (q) { return 'https://www.coursera.org/search?query=' + encodeURIComponent(q); } },
+        { name: 'Udemy', url: function (q) { return 'https://www.udemy.com/courses/search/?q=' + encodeURIComponent(q); } },
+        { name: 'LinkedIn Learning', url: function (q) { return 'https://www.linkedin.com/learning/search?keywords=' + encodeURIComponent(q); } }
+      ];
+      var SAUDI_PLATFORMS = [
+        { name: 'دروب', url: function () { return 'https://doroob.sa'; } },
+        { name: 'رواق', url: function () { return 'https://www.rwaq.org'; } }
+      ];
+
+      function platformsHtml(courseName, idx) {
+        var g = GLOBAL_PLATFORMS[idx % GLOBAL_PLATFORMS.length];
+        var l = SAUDI_PLATFORMS[idx % SAUDI_PLATFORMS.length];
+        return (
+          '<div class="platform-row">' +
+            '<a class="platform-chip" href="' + escapeHtml(g.url(courseName)) + '" target="_blank" rel="noopener"><small>منصة عالمية:</small> ' + escapeHtml(g.name) + '</a>' +
+            '<a class="platform-chip" href="' + escapeHtml(l.url(courseName)) + '" target="_blank" rel="noopener"><small>منصة سعودية:</small> ' + escapeHtml(l.name) + '</a>' +
+          '</div>'
+        );
+      }
+
+      function renderResults() {
+        var analysis = computeAnalysis();
+        var metaEl = document.getElementById('resultsMeta');
+        var namePart = (state.studentName && state.studentName.trim()) || 'غير محدد';
+        var majorPart = (state.studentMajor && state.studentMajor.trim()) || 'غير محدد';
+        if (metaEl) metaEl.textContent = namePart + ' — ' + majorPart;
+        syncPrintHeader();
+
+        document.querySelectorAll('#resultsTabs .tab-pill').forEach(function (tab) {
+          tab.classList.toggle('active', tab.getAttribute('data-tab') === activeResultTab);
+        });
+
+        var content = document.getElementById('resultsContent');
+        if (!content) return;
+
+        if (activeResultTab === 'summary') {
+          var termsHtml = analysis.termStats.map(function (t) {
+            return (
+              '<div style="margin-bottom:14px;">' +
+                '<div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:700;">' +
+                  '<span>' + escapeHtml(t.title) + ' (' + t.count + ' مواد)</span>' +
+                  '<span>' + t.avg.toFixed(1) + '%</span>' +
+                '</div>' +
+                '<div class="bar-track"><div class="bar-fill" style="width:' + Math.max(0, Math.min(100, t.avg)) + '%; background:' + t.color + ';"></div></div>' +
+              '</div>'
+            );
+          }).join('');
+
+          content.innerHTML =
+            '<div class="kpi-row">' +
+              '<div class="kpi-card"><div class="kpi-num" style="color:#60a5fa;">' + analysis.overallAvg.toFixed(1) + '%</div><div style="font-size:12px; color:#9ca3af;">المعدل العام</div></div>' +
+              '<div class="kpi-card"><div class="kpi-num" style="color:#c084fc;">' + analysis.gpa5.toFixed(2) + ' / 5</div><div style="font-size:12px; color:#9ca3af;">المعدل التراكمي من 5</div></div>' +
+              '<div class="kpi-card"><div class="kpi-num" style="color:#fb923c;">' + analysis.gpa4.toFixed(2) + ' / 4</div><div style="font-size:12px; color:#9ca3af;">المعدل التراكمي من 4</div></div>' +
+            '</div>' +
+            '<div class="results-card">' + termsHtml + '</div>';
+          return;
+        }
+
+        if (activeResultTab === 'strengths') {
+          content.innerHTML = analysis.strengths.map(function (item) {
+            return (
+              '<div class="results-card">' +
+                '<div class="results-card-head">' +
+                  '<h3 class="results-card-title">' + escapeHtml(item.name) + analyzedLine(item) + '</h3>' +
+                  '<span class="badge-pill">' + item.letter + ' (' + item.score.toFixed(1) + '%)</span>' +
+                '</div>' +
+                '<p class="results-card-note">' + levelNote(item) + '</p>' +
+              '</div>'
+            );
+          }).join('');
+          return;
+        }
+
+        if (activeResultTab === 'improve') {
+          content.innerHTML = analysis.needsImprove.length
+            ? analysis.needsImprove.map(function (item) {
+                return (
+                  '<div class="results-card">' +
+                    '<div class="results-card-head">' +
+                      '<h3 class="results-card-title">' + escapeHtml(item.name) + analyzedLine(item) + '</h3>' +
+                      '<span class="badge-pill">' + item.letter + ' (' + item.score.toFixed(1) + '%)</span>' +
+                    '</div>' +
+                    '<p class="results-card-note">' + levelNote(item) + '</p>' +
+                  '</div>'
+                );
+              }).join('')
+            : '<div class="results-card"><p class="results-card-note">جميع المواد أعلى من 85%، أداء ممتاز.</p></div>';
+          return;
+        }
+
+        if (activeResultTab === 'courses') {
+          content.innerHTML = analysis.needsImprove.length
+            ? analysis.needsImprove.map(function (item, i) {
+                return (
+                  '<div class="results-card">' +
+                    '<div class="results-card-head">' +
+                      '<h3 class="results-card-title">' + escapeHtml(item.name) + analyzedLine(item) + '</h3>' +
+                      '<span class="badge-pill">' + item.letter + ' (' + item.score.toFixed(1) + '%)</span>' +
+                    '</div>' +
+                    '<p class="results-card-note">الدورة المقترحة: دورة تطبيقية مكثفة في ' + escapeHtml(item.name) + ' مع مشاريع مختبرية.</p>' +
+                    platformsHtml(item.name, i) +
+                  '</div>'
+                );
+              }).join('')
+            : '<div class="results-card"><p class="results-card-note">لا توجد مواد متعثرة؛ يُنصح بدورات متقدمة في التخصص.</p>' + platformsHtml((state.studentMajor || '').trim() || 'IT', 0) + '</div>';
+          return;
+        }
+
+        if (activeResultTab === 'certs') {
+          var certs = [
+            { p: 'أولوية 1', title: 'CompTIA A+', org: 'CompTIA', note: 'شهادة أساسيات الصيانة والدعم الفني المتوافقة مع مواد البنية التحتية.' },
+            { p: 'أولوية 2', title: 'CompTIA Linux+ / Windows Server Hybrid', org: 'CompTIA (Linux+) / Microsoft (Windows Server Hybrid)', note: 'تعزيز إدارة الخوادم والأنظمة التشغيلية في بيئات الإنتاج.' },
+            { p: 'أولوية 3', title: 'Cisco CCNA', org: 'Cisco', note: 'تعميق مهارات التوجيه والتبديل وأمن الشبكات.' },
+            { p: 'أولوية 4', title: 'AWS Certified Cloud Practitioner', org: 'Amazon Web Services (AWS)', note: 'فهم الحوسبة السحابية والخدمات المدارة.' }
+          ];
+          content.innerHTML = certs.map(function (c) {
+            return (
+              '<div class="results-card">' +
+                '<div class="results-card-head">' +
+                  '<h3 class="results-card-title">' + escapeHtml(c.title) + '</h3>' +
+                  '<span class="priority-pill">' + escapeHtml(c.p) + '</span>' +
+                '</div>' +
+                '<p class="results-card-note">' + escapeHtml(c.note) + '</p>' +
+                '<div class="platform-row"><span class="platform-chip"><small>الجهة المقدمة:</small> ' + escapeHtml(c.org) + '</span></div>' +
+              '</div>'
+            );
+          }).join('');
+          return;
+        }
+
+        var careers = [
+          { fit: 'توافق 98%', title: 'أخصائي دعم فني وتقنية معلومات', note: 'مسار مناسب بناءً على الأداء في الصيانة والأنظمة.' },
+          { fit: 'توافق 95%', title: 'مدير أنظمة (System Administrator)', note: 'إدارة الخوادم والنسخ الاحتياطي وأمن الأنظمة.' },
+          { fit: 'توافق 92%', title: 'مهندس شبكات (Network Engineer)', note: 'تصميم وتشغيل واستكشاف أعطال الشبكات.' },
+          { fit: 'توافق 88%', title: 'أخصائي حوسبة سحابية (Cloud Support)', note: 'تشغيل ومراقبة الخدمات السحابية.' }
+        ];
+        content.innerHTML = careers.map(function (job) {
+          return (
+            '<div class="results-card">' +
+              '<div class="results-card-head">' +
+                '<h3 class="results-card-title">' + escapeHtml(job.title) + '</h3>' +
+                '<span class="priority-pill">' + escapeHtml(job.fit) + '</span>' +
+              '</div>' +
+              '<p class="results-card-note">' + escapeHtml(job.note) + '</p>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function autoSaveAdmin() {
+        if (!draftAdminState) return;
+        var titleInp = document.getElementById('adminTitleInput');
+        var nameInp = document.getElementById('adminNameInput');
+        var majorInp = document.getElementById('adminMajorInput');
+        draftAdminState.title = (titleInp && titleInp.value.trim()) || 'تحليل أداء الخريج';
+        draftAdminState.studentName = nameInp ? nameInp.value : '';
+        draftAdminState.studentMajor = majorInp ? majorInp.value : '';
+        state = cloneState(draftAdminState);
+        saveState(state);
+      }
+
+      function renderAdminEditor() {
+        if (!draftAdminState) draftAdminState = cloneState(state);
+
+        var titleInp = document.getElementById('adminTitleInput');
+        var nameInp = document.getElementById('adminNameInput');
+        var majorInp = document.getElementById('adminMajorInput');
+        if (titleInp) titleInp.value = draftAdminState.title || '';
+        if (nameInp) nameInp.value = draftAdminState.studentName || '';
+        if (majorInp) majorInp.value = draftAdminState.studentMajor || '';
+
+        var editor = document.getElementById('adminTermsEditor');
+        if (!editor) return;
+
+        editor.innerHTML = draftAdminState.terms.map(function (term, tIdx) {
+          var coursesHtml = term.courses.map(function (course, cIdx) {
+            return (
+              '<div class="adm-course-row">' +
+                '<input type="text" class="input-dark adm-cname" data-t="' + tIdx + '" data-c="' + cIdx + '" placeholder="اسم المادة" value="' + escapeHtml(course.name) + '" />' +
+                '<input type="number" min="0" max="100" step="0.5" class="input-dark adm-cscore" data-t="' + tIdx + '" data-c="' + cIdx + '" placeholder="الدرجة" value="' + escapeHtml(course.score) + '" />' +
+                '<button type="button" class="pill-action pill-danger adm-del-course" data-t="' + tIdx + '" data-c="' + cIdx + '" style="padding:10px;">حذف</button>' +
+              '</div>'
+            );
+          }).join('');
+
+          return (
+            '<div class="adm-term-box">' +
+              '<div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">' +
+                '<input type="text" class="input-dark adm-ttitle" data-t="' + tIdx + '" value="' + escapeHtml(term.title) + '" />' +
+                '<button type="button" class="pill-action pill-sample adm-add-course" data-t="' + tIdx + '" style="flex:0 0 auto;">+ مادة</button>' +
+                '<button type="button" class="pill-action pill-danger adm-del-term" data-t="' + tIdx + '" style="flex:0 0 auto;">حذف الترم</button>' +
+              '</div>' +
+              coursesHtml +
+            '</div>'
+          );
+        }).join('');
+
+        editor.querySelectorAll('.adm-ttitle').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            var t = Number(inp.getAttribute('data-t'));
+            if (draftAdminState.terms[t]) draftAdminState.terms[t].title = inp.value;
+            autoSaveAdmin();
+          });
+        });
+
+        editor.querySelectorAll('.adm-cname').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            var t = Number(inp.getAttribute('data-t'));
+            var c = Number(inp.getAttribute('data-c'));
+            if (draftAdminState.terms[t] && draftAdminState.terms[t].courses[c]) {
+              draftAdminState.terms[t].courses[c].name = inp.value;
+            }
+            autoSaveAdmin();
+          });
+        });
+
+        editor.querySelectorAll('.adm-cscore').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            var t = Number(inp.getAttribute('data-t'));
+            var c = Number(inp.getAttribute('data-c'));
+            if (draftAdminState.terms[t] && draftAdminState.terms[t].courses[c]) {
+              draftAdminState.terms[t].courses[c].score = inp.value;
+            }
+            autoSaveAdmin();
+          });
+        });
+
+        editor.querySelectorAll('.adm-add-course').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var t = Number(btn.getAttribute('data-t'));
+            if (draftAdminState.terms[t]) {
+              draftAdminState.terms[t].courses.push({ name: '', score: '' });
+              renderAdminEditor();
+            }
+          });
+        });
+
+        editor.querySelectorAll('.adm-del-course').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var t = Number(btn.getAttribute('data-t'));
+            var c = Number(btn.getAttribute('data-c'));
+            if (draftAdminState.terms[t]) {
+              draftAdminState.terms[t].courses.splice(c, 1);
+              renderAdminEditor();
+            }
+          });
+        });
+
+        editor.querySelectorAll('.adm-del-term').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var t = Number(btn.getAttribute('data-t'));
+            if (draftAdminState.terms.length > 1) {
+              draftAdminState.terms.splice(t, 1);
+              renderAdminEditor();
+            }
+          });
+        });
+
+        // حفظ تلقائي بعد كل إضافة أو حذف أو تعبئة
+        autoSaveAdmin();
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        setView('splash');
+
+        var startBtn = document.getElementById('startBtn');
+        var skipSplashBtn = document.getElementById('skipSplashBtn');
+
+        function goToMain(e) {
+          if (e) e.preventDefault();
+          setView('main');
+        }
+        if (startBtn) startBtn.addEventListener('click', goToMain);
+        if (skipSplashBtn) skipSplashBtn.addEventListener('click', goToMain);
+
+        var reopenBtn = document.getElementById('reopenSplashBtn');
+        var fillSampleBtn = document.getElementById('fillSampleBtn');
+        var clearAllBtn = document.getElementById('clearAllBtn');
+        var dismissValidationBtn = document.getElementById('dismissValidationBtn');
+
+        if (reopenBtn) {
+          reopenBtn.addEventListener('click', function () {
+            syncInputsFromDOM();
+            saveState(state);
+            setView('splash');
+          });
+        }
+        if (fillSampleBtn) {
+          fillSampleBtn.addEventListener('click', function () {
+            state.studentName = state.studentName || 'إياد مليباري';
+            state.studentMajor = state.studentMajor || 'إدارة أنظمة الشبكات';
+            state.terms = makeSampleTerms();
+            saveState(state);
+            clearValidationHighlights();
+            renderMainApp();
+            showToast('تمت تعبئة مثال تجريبي (25/25).', false);
+          });
+        }
+        if (clearAllBtn) {
+          clearAllBtn.addEventListener('click', function () {
+            state.studentName = '';
+            state.studentMajor = '';
+            state.terms = makeEmptyTerms();
+            saveState(state);
+            clearValidationHighlights();
+            renderMainApp();
+            showToast('تم مسح جميع البيانات.', false);
+          });
+        }
+        if (dismissValidationBtn) {
+          dismissValidationBtn.addEventListener('click', clearValidationHighlights);
+        }
+
+        var nameInp = document.getElementById('studentName');
+        var majorInp = document.getElementById('studentMajor');
+        if (nameInp) {
+          nameInp.addEventListener('input', function () {
+            state.studentName = nameInp.value;
+            saveState(state);
+          });
+        }
+        if (majorInp) {
+          majorInp.addEventListener('input', function () {
+            state.studentMajor = majorInp.value;
+            saveState(state);
+          });
+        }
+
+        var gradeSlider = document.getElementById('gradeSlider');
+        var gradeNumInput = document.getElementById('gradeNumInput');
+        var gradeSliderLabel = document.getElementById('gradeSliderLabel');
+        var applyGradeBtn = document.getElementById('applyGradeBtn');
+        var clearGradeBtn = document.getElementById('clearGradeBtn');
+        var closeGradeModal = document.getElementById('closeGradeModal');
+
+        if (gradeSlider) {
+          gradeSlider.addEventListener('input', function () {
+            if (gradeNumInput) gradeNumInput.value = gradeSlider.value;
+            if (gradeSliderLabel) gradeSliderLabel.textContent = gradeSlider.value + ' / 100';
+          });
+        }
+        if (gradeNumInput) {
+          gradeNumInput.addEventListener('input', function () {
+            var n = Number(gradeNumInput.value);
+            if (!isNaN(n)) {
+              var clamped = Math.max(0, Math.min(100, n));
+              if (gradeSlider) gradeSlider.value = String(Math.round(clamped));
+              if (gradeSliderLabel) gradeSliderLabel.textContent = clamped + ' / 100';
+            }
+          });
+        }
+        document.querySelectorAll('#gradePresets .letter-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var score = Number(btn.getAttribute('data-score'));
+            if (gradeNumInput) gradeNumInput.value = String(score);
+            if (gradeSlider) gradeSlider.value = String(Math.round(score));
+            if (gradeSliderLabel) gradeSliderLabel.textContent = score + ' / 100';
+          });
+        });
+        if (applyGradeBtn) {
+          applyGradeBtn.addEventListener('click', function () {
+            if (!activeGradeTarget) return;
+            var raw = gradeNumInput ? gradeNumInput.value : '';
+            var n = Number(raw);
+            if (raw === '' || isNaN(n) || n < 0 || n > 100) {
+              showToast('أدخل درجة صحيحة بين 0 و 100.', true);
+              return;
+            }
+            var t = state.terms[activeGradeTarget.tIdx];
+            if (t && t.courses[activeGradeTarget.cIdx]) {
+              t.courses[activeGradeTarget.cIdx].score = n;
+              saveState(state);
+            }
+            closeAllModals();
+            renderMainApp();
+          });
+        }
+        if (clearGradeBtn) {
+          clearGradeBtn.addEventListener('click', function () {
+            if (!activeGradeTarget) return;
+            var t = state.terms[activeGradeTarget.tIdx];
+            if (t && t.courses[activeGradeTarget.cIdx]) {
+              t.courses[activeGradeTarget.cIdx].score = '';
+              saveState(state);
+            }
+            closeAllModals();
+            renderMainApp();
+          });
+        }
+        if (closeGradeModal) {
+          closeGradeModal.addEventListener('click', closeAllModals);
+        }
+
+        var runAnalysisBtn = document.getElementById('runAnalysisBtn');
+        if (runAnalysisBtn) {
+          runAnalysisBtn.addEventListener('click', function (e) {
+            e.preventDefault();
+            closeAllModals();
+            if (!validateAllCourses()) return;
+            syncInputsFromDOM();
+            saveState(state);
+            hideToast();
+            activeResultTab = 'summary';
+            setView('results');
+          });
+        }
+
+        document.querySelectorAll('#resultsTabs .tab-pill').forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            activeResultTab = tab.getAttribute('data-tab') || 'summary';
+            hidePrintNotice();
+            renderResults();
+          });
+        });
+
+        var printPdfBtn = document.getElementById('printPdfBtn');
+        var backFromResultsTopBtn = document.getElementById('backFromResultsTopBtn');
+        var backToStudentDataBtn = document.getElementById('backToStudentDataBtn');
+        var printFallbackNowBtn = document.getElementById('printFallbackNowBtn');
+        var closePrintFallbackBtn = document.getElementById('closePrintFallbackBtn');
+
+        if (printPdfBtn) {
+          printPdfBtn.addEventListener('click', function (e) {
+            e.preventDefault();
+            closeAllModals();
+            triggerPrintWorkflow();
+          });
+        }
+        if (printFallbackNowBtn) {
+          printFallbackNowBtn.addEventListener('click', function (e) {
+            e.preventDefault();
+            syncPrintHeader();
+            preparePrintContent();
+            try {
+              if (typeof window.print === 'function') {
+                window.print();
+              }
+            } catch (err) {}
+          });
+        }
+        if (closePrintFallbackBtn) {
+          closePrintFallbackBtn.addEventListener('click', function (e) {
+            e.preventDefault();
+            closeAllModals();
+          });
+        }
+        if (backFromResultsTopBtn) {
+          backFromResultsTopBtn.addEventListener('click', function (e) {
+            e.preventDefault();
+            setView('main');
+          });
+        }
+        if (backToStudentDataBtn) {
+          backToStudentDataBtn.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            closeAllModals();
+            var creditBox = document.getElementById('traineeCreditBlock');
+            if (!creditBox) return;
+            creditBox.classList.toggle('hidden');
+            creditBox.classList.remove('highlight-reveal');
+            if (!creditBox.classList.contains('hidden')) {
+              void creditBox.offsetWidth;
+              creditBox.classList.add('highlight-reveal');
+              if (typeof creditBox.scrollIntoView === 'function') {
+                creditBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              }
+            }
+          });
+        }
+
+        var adminOpenBtn = document.getElementById('adminOpenBtn');
+        var closeAdminLoginModal = document.getElementById('closeAdminLoginModal');
+        var adminLoginForm = document.getElementById('adminLoginForm');
+        var togglePassBtn = document.getElementById('togglePassBtn');
+        var adminPassInput = document.getElementById('adminPassInput');
+
+        if (adminOpenBtn) {
+          adminOpenBtn.addEventListener('click', function () {
+            var errEl = document.getElementById('adminLoginError');
+            if (errEl) errEl.classList.add('hidden');
+            openModal('adminLoginModal');
+          });
+        }
+        if (closeAdminLoginModal) {
+          closeAdminLoginModal.addEventListener('click', closeAllModals);
+        }
+        if (togglePassBtn && adminPassInput) {
+          togglePassBtn.addEventListener('click', function () {
+            var isPwd = adminPassInput.type === 'password';
+            adminPassInput.type = isPwd ? 'text' : 'password';
+            togglePassBtn.textContent = isPwd ? 'إخفاء' : 'إظهار';
+          });
+        }
+        if (adminLoginForm) {
+          adminLoginForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var userVal = (document.getElementById('adminUserInput').value || '').trim();
+            var passVal = (document.getElementById('adminPassInput').value || '').trim();
+            var errEl = document.getElementById('adminLoginError');
+            if (userVal === ADMIN_USER && passVal === ADMIN_PASS) {
+              if (errEl) errEl.classList.add('hidden');
+              syncInputsFromDOM();
+              draftAdminState = cloneState(state);
+              renderAdminEditor();
+              openModal('adminPanelModal');
+            } else if (errEl) {
+              errEl.textContent = 'بيانات الدخول غير صحيحة.';
+              errEl.classList.remove('hidden');
+            }
+          });
+        }
+
+        var closeAdminPanelModal = document.getElementById('closeAdminPanelModal');
+        var adminAddTermBtn = document.getElementById('adminAddTermBtn');
+        var adminFillSampleBtn = document.getElementById('adminFillSampleBtn');
+        var adminSaveBtn = document.getElementById('adminSaveBtn');
+        var adminResetStorageBtn = document.getElementById('adminResetStorageBtn');
+
+        ['adminTitleInput', 'adminNameInput', 'adminMajorInput'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.addEventListener('input', autoSaveAdmin);
+        });
+
+        if (closeAdminPanelModal) {
+          closeAdminPanelModal.addEventListener('click', function () {
+            closeAllModals();
+            renderMainApp();
+          });
+        }
+        if (adminAddTermBtn) {
+          adminAddTermBtn.addEventListener('click', function () {
+            if (!draftAdminState) draftAdminState = cloneState(state);
+            var idx = draftAdminState.terms.length;
+            draftAdminState.terms.push({
+              id: 'term-' + (idx + 1),
+              title: 'الترم ' + (idx + 1),
+              color: TERM_COLORS[idx % TERM_COLORS.length],
+              courses: [{ name: '', score: '' }]
+            });
+            renderAdminEditor();
+          });
+        }
+        if (adminFillSampleBtn) {
+          adminFillSampleBtn.addEventListener('click', function () {
+            draftAdminState = {
+              title: 'تحليل أداء الخريج',
+              studentName: 'إياد مليباري',
+              studentMajor: 'إدارة أنظمة الشبكات',
+              terms: makeSampleTerms()
+            };
+            renderAdminEditor();
+          });
+        }
+        if (adminSaveBtn) {
+          adminSaveBtn.addEventListener('click', function () {
+            if (!draftAdminState) return;
+            var titleInp = document.getElementById('adminTitleInput');
+            var nameInp = document.getElementById('adminNameInput');
+            var majorInp = document.getElementById('adminMajorInput');
+            draftAdminState.title = (titleInp && titleInp.value.trim()) || 'تحليل أداء الخريج';
+            draftAdminState.studentName = nameInp ? nameInp.value : '';
+            draftAdminState.studentMajor = majorInp ? majorInp.value : '';
+
+            state = cloneState(draftAdminState);
+            saveState(state);
+            closeAllModals();
+            renderMainApp();
+            showToast('تم حفظ جميع التعديلات في التخزين المحلي.', false);
+          });
+        }
+        if (adminResetStorageBtn) {
+          adminResetStorageBtn.addEventListener('click', function () {
+            try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+            state = defaultState();
+            draftAdminState = cloneState(state);
+            renderAdminEditor();
+            renderMainApp();
+            showToast('تمت إعادة ضبط التخزين.', false);
+          });
+        }
+      });
+    })();
+  </script>
+  <script>
+    (function () {
+      var btn = document.getElementById('themeToggle');
+      function apply(light) {
+        document.body.classList.toggle('light', light);
+        btn.textContent = light ? '🌙 أسود' : '☀️ أبيض';
+      }
+      var saved = false;
+      try { saved = localStorage.getItem('theme') === 'light'; } catch (e) {}
+      apply(saved);
+      btn.addEventListener('click', function () {
+        var light = !document.body.classList.contains('light');
+        apply(light);
+        try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>
